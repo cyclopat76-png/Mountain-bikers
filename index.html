@@ -2,27 +2,43 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Mini Prototype</title>
+    <title>Mountain Bikers</title>
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
-    <h1>Mini Prototype – 2 Joueurs</h1>
+    <!-- 🔵 Fenêtre de sélection du nombre de joueurs -->
+    <div id="playerSelectOverlay">
+        <div id="playerSelectBox">
+            <h2>Choisissez le nombre de joueurs</h2>
 
-    <!-- Joueur courant -->
-    <h2 id="currentPlayer"></h2>
+            <label for="playerCountSelect">Nombre de joueurs :</label>
+            <select id="playerCountSelect">
+                <option value="2">2 joueurs</option>
+                <option value="3">3 joueurs</option>
+                <option value="4">4 joueurs</option>
+            </select>
 
-    <!-- Barres de progression -->
+            <button id="startGameBtn">Démarrer la partie</button>
+        </div>
+    </div>
+
+    <!-- 🔵 Bouton pour recommencer -->
+    <button id="restartBtn" style="display:none;">Nouvelle partie</button>
+
+    <!-- 🔶 Interface du jeu -->
+    <h1>Mountain Bikers</h1>
+
+    <div id="currentPlayer"></div>
+
     <div id="allProgress"></div>
 
-    <!-- Main du joueur -->
-    <h3>Main du joueur</h3>
+    <h2>Votre main</h2>
     <div id="playerHand"></div>
 
-    <!-- Journal des actions -->
-    <h3>Journal</h3>
-    <div id="log" style="height:150px; overflow-y:auto; border:1px solid #ccc; padding:5px;"></div>
+    <h2>Journal</h2>
+    <div id="log"></div>
 
     <script src="script.js"></script>
 </body>
