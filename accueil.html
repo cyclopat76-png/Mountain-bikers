@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Accueil - Choix des joueurs</title>
+</head>
+<body>
+
+    <h1>Choisissez les joueurs</h1>
+
+    <p>Entrez entre 2 et 6 joueurs :</p>
+
+    <div>
+        <label>Joueur 1 :</label>
+        <input id="player1" type="text">
+    </div>
+
+    <div>
+        <label>Joueur 2 :</label>
+        <input id="player2" type="text">
+    </div>
+
+    <div>
+        <label>Joueur 3 :</label>
+        <input id="player3" type="text">
+    </div>
+
+    <div>
+        <label>Joueur 4 :</label>
+        <input id="player4" type="text">
+    </div>
+
+    <div>
+        <label>Joueur 5 :</label>
+        <input id="player5" type="text">
+    </div>
+
+    <div>
+        <label>Joueur 6 :</label>
+        <input id="player6" type="text">
+    </div>
+
+    <br>
+
+    <button onclick="startGame()">Commencer la partie</button>
+
+    <script>
+        function startGame() {
+            const players = [];
+
+            // Récupère les 6 champs
+            for (let i = 1; i <= 6; i++) {
+                const input = document.getElementById("player" + i);
+                if (input && input.value.trim() !== "") {
+                    players.push(input.value.trim());
+                }
+            }
+
+            // Minimum 2 joueurs
+            if (players.length < 2) {
+                alert("Veuillez entrer au moins 2 joueurs.");
+                return;
+            }
+
+            // Sauvegarde dans localStorage
+            localStorage.setItem("players", JSON.stringify(players));
+
+            // Redirection vers le jeu
+            window.location.href = "index.html";
+        }
+    </script>
+
+</body>
+</html>
