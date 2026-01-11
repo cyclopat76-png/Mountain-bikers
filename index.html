@@ -8,37 +8,48 @@
 
 <body>
 
-    <!-- 🔵 Fenêtre de sélection du nombre de joueurs -->
-    <div id="playerSelectOverlay">
-        <div id="playerSelectBox">
-            <h2>Choisissez le nombre de joueurs</h2>
+    <!-- 🟦 OVERLAY DE SÉLECTION DU NOMBRE DE JOUEURS -->
+    <div id="playerSelectOverlay" class="overlay">
+        <div class="overlayBox">
+            <h2>Choisir le nombre de joueurs</h2>
 
-            <label for="playerCountSelect">Nombre de joueurs :</label>
             <select id="playerCountSelect">
                 <option value="2">2 joueurs</option>
                 <option value="3">3 joueurs</option>
                 <option value="4">4 joueurs</option>
             </select>
 
-            <button id="startGameBtn">Démarrer la partie</button>
+            <button id="startGameBtn">Commencer</button>
         </div>
     </div>
 
-    <!-- 🔵 Bouton pour recommencer -->
-    <button id="restartBtn" style="display:none;">Nouvelle partie</button>
+    <!-- 🟩 TITRE -->
+    <h1>🚵 Mountain Bikers</h1>
 
-    <!-- 🔶 Interface du jeu -->
-    <h1>Mountain Bikers</h1>
+    <!-- 🟦 JOUEUR ACTUEL -->
+    <h2 id="currentPlayer">Tour de :</h2>
 
-    <div id="currentPlayer"></div>
-
+    <!-- 🟩 PROGRESSION DES JOUEURS -->
     <div id="allProgress"></div>
 
-    <h2>Votre main</h2>
-    <div id="playerHand"></div>
+    <!-- 🟧 MAIN DU JOUEUR -->
+    <h3>Votre main</h3>
+    <div id="playerHand" class="hand"></div>
 
-    <h2>Journal</h2>
-    <div id="log"></div>
+    <!-- 🟨 JOURNAL -->
+    <h3>Journal</h3>
+    <div id="log" class="logBox"></div>
+
+    <!-- 🟥 SÉLECTION DE CIBLE -->
+    <div id="targetSelectBox" class="overlay" style="display:none;">
+        <div class="overlayBox">
+            <h2>Choisir une cible</h2>
+            <div id="targetButtons"></div>
+            <button onclick="document.getElementById('targetSelectBox').style.display='none'">
+                Annuler
+            </button>
+        </div>
+    </div>
 
     <script src="script.js"></script>
 </body>

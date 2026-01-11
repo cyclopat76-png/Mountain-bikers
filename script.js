@@ -1,98 +1,93 @@
- // ======================================================================
-// 🔵 BLOC 1 — JOUEURS & ÉTATS
 // ======================================================================
-// [SECTION 1.1 : Définition des joueurs]
-// [SECTION 1.2 : États internes des joueurs]
-// [SECTION 1.3 : Mains & défausse]
+// 🟦 BLOC 0 — VARIABLES GLOBALES & OUTILS MULTI‑JOUEURS
 // ======================================================================
 
-let players = ["Joueur 1", "Joueur 2"];
+// Ces variables seront réinitialisées après le choix du nombre de joueurs
+let players = [];
+let playersState = [];
+let playersHands = [];
+
 let currentPlayer = 0;
+
 const WIN_KM = 100;
 
-// 1.2 — États internes
-let playersState = [
-    { 
-        km: 0,
-        blockedName: null,
-        blockedBy: null,
-        protection: [],
-        skipTurn: false,
-        reverseNextDistance: false
-    },
-    { 
-        km: 0,
-        blockedName: null,
-        blockedBy: null,
-        protection: [],
-        skipTurn: false,
-        reverseNextDistance: false
-    }
-];
-
-// 1.3 — Mains & défausse
-let playersHands = [[], []];
 let discardPile = [];
+let deck = [];
+let pendingAction = null;
+
+// ======================================================================
+// 🔵 BLOC 1 — JOUEURS & ÉTATS
+// ======================================================================
+
+// Création d’un état vierge pour un joueur
+function createPlayerState() {
+    return {
+        km: 0,
+        blockedName: null,
+        blockedBy: null,
+        protection: [],
+        skipTurn: false,
+        reverseNextDistance: false
+    };
+}
+
 // ======================================================================
 // 🟩 BLOC 2 — DECK & CARTES
 // ======================================================================
-// [SECTION 2.1 : Génération de cartes]
-// [SECTION 2.2 : Deck complet]
-// [SECTION 2.3 : Mélange du deck]
-// ======================================================================
 
-// 2.1 — Générateur de cartes
+// Générateur de cartes
 function createCards(count, data) {
     return Array.from({ length: count }, () => ({ ...data }));
 }
 
-// 2.2 — Deck complet
-let deck = [
+// Création du deck complet
+function generateDeck() {
+    deck = [
 
-    // Distance
-    ...createCards(8, { type: "distance", name: "5 km", value: 5 }),
-    ...createCards(6, { type: "distance", name: "10 km", value: 10 }),
-    ...createCards(4, { type: "distance", name: "15 km", value: 15 }),
-    ...createCards(4, { type: "distance", name: "20 km", value: 20 }),
+        // Distance
+        ...createCards(8, { type: "distance", name: "5 km", value: 5 }),
+        ...createCards(6, { type: "distance", name: "10 km", value: 10 }),
+        ...createCards(4, { type: "distance", name: "15 km", value: 15 }),
+        ...createCards(4, { type: "distance", name: "20 km", value: 20 }),
 
-    // Nuisibles
-    ...createCards(3, { type: "nuisible", name: "Crevaison", effect: "block" }),
-    ...createCards(3, { type: "nuisible", name: "Vol de vélo", effect: "block" }),
+        // Nuisibles
+        ...createCards(3, { type: "nuisible", name: "Crevaison", effect: "block" }),
+        ...createCards(3, { type: "nuisible", name: "Vol de vélo", effect: "block" }),
 
-    // Nuisibles spéciales
-    ...createCards(4, { type: "nuisible", name: "Chien méchant", effect: "skip" }),
-    ...createCards(4, { type: "nuisible", name: "GPS commandé chez Teemu", effect: "reverse" }),
+        // Nuisibles spéciales
+        ...createCards(4, { type: "nuisible", name: "Chien méchant", effect: "skip" }),
+        ...createCards(4, { type: "nuisible", name: "GPS commandé chez Teemu", effect: "reverse" }),
 
-    // Réparations
-    ...createCards(2, { type: "repair", name: "Pompe à vélo", fixes: "Crevaison" }),
-    ...createCards(2, { type: "repair", name: "Nouveau vélo", fixes: "Vol de vélo" }),
+        // Réparations
+        ...createCards(2, { type: "repair", name: "Pompe à vélo", fixes: "Crevaison" }),
+        ...createCards(2, { type: "repair", name: "Nouveau vélo", fixes: "Vol de vélo" }),
 
-    // Protections
-    { type: "protection", name: "Super pneus", protects: "Crevaison" },
-    { type: "protection", name: "Antivol", protects: "Vol de vélo" },
+        // Protections
+        { type: "protection", name: "Super pneus", protects: "Crevaison" },
+        { type: "protection", name: "Antivol", protects: "Vol de vélo" },
 
-    // Spéciales
-    ...createCards(2, { type: "special", name: "Caméra cachée", effect: "camera" }),
+        // Spéciales
+        ...createCards(2, { type: "special", name: "Caméra cachée", effect: "camera" }),
 
-    // Catastrophe
-    { type: "catastrophe", name: "T’as demandé le chemin à une fille" }
-];
+        // Catastrophe
+        { type: "catastrophe", name: "T’as demandé le chemin à une fille" }
+    ];
 
-// 2.3 — Mélange du deck
+    shuffleDeck();
+}
+
+// Mélange du deck
 function shuffleDeck() {
     for (let i = deck.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [deck[i], deck[j]] = [deck[j], deck[i]];
     }
 }
-shuffleDeck();
-
 // ======================================================================
-// 🟧 BLOC 3 — LOG
-// ======================================================================
-// [SECTION 3.1 : Fonction d'affichage console/log]
+// 🟧 BLOC 3 — LOG & AFFICHAGE
 // ======================================================================
 
+// Affichage dans le journal
 function log(msg) {
     const box = document.getElementById("log");
     const line = document.createElement("div");
@@ -101,10 +96,99 @@ function log(msg) {
     box.scrollTop = box.scrollHeight;
 }
 
-// ======================================================================
-// 🟨 BLOC 4 — AFFICHAGE (UI) — VERSION FINALE
-// ======================================================================
+// Icônes pour les cartes
+function getCardIcon(card) {
+    const name = card.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
+    switch (card.type) {
+
+        case "nuisible":
+            if (name === "crevaison") return "🛞💥";
+            if (name === "vol de velo") return "🚲❌";
+            if (name === "chien mechant") return "🐕⚠️";
+            if (name === "gps commande chez teemu") return "📡🔄";
+            return "🚫";
+
+        case "repair":
+            if (name === "pompe a velo") return "🛠🛞";
+            if (name === "nouveau velo") return "🚲🛠";
+            return "🛠";
+
+        case "protection":
+            if (name === "super pneus") return "🛞🛡";
+            if (name === "antivol") return "🔒🚲";
+            return "🛡";
+
+        case "special":
+            if (name === "camera cachee") return "🎥🕵️";
+            return "🎥";
+
+        case "catastrophe":
+            return "💥🙈";
+
+        default:
+            return "";
+    }
+}
+
+// Icônes des nuisances actives
+function getNuisanceIcon(name) {
+    const normalized = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+    switch (normalized) {
+        case "crevaison": return "🛞💥";
+        case "vol de velo": return "🚲❌";
+        case "chien mechant": return "🐕⚠️";
+        case "gps commande chez teemu": return "📡🔄";
+        default: return "🚫";
+    }
+}
+
+// Icônes des protections actives
+function getProtectionIcon(name) {
+    const normalized = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+    switch (normalized) {
+        case "super pneus": return "🛞🛡";
+        case "antivol": return "🔒🚲";
+        default: return "🛡";
+    }
+}
+
+// Récupération des protections du joueur
+function getPlayerProtections(i) {
+    const prot = playersState[i].protection;
+    if (!prot || prot.length === 0) return "";
+    return prot.map(p => getProtectionIcon(p)).join(" ");
+}
+
+// Récupération de la nuisance active du joueur
+function getPlayerNuisance(i) {
+    const n = playersState[i].blockedName;
+    if (!n) return "";
+    return `${getNuisanceIcon(n)} ${n}`;
+}
+
+// Effet de clignotement de la barre + icône
+function flashProgressBar(playerIndex) {
+    const rows = document.querySelectorAll(".progressRow");
+    const row = rows[playerIndex];
+
+    if (!row) return;
+
+    const bar = row.querySelector(".progressInner");
+    const icon = row.querySelector(".alertIcon");
+
+    if (bar) bar.classList.add("blink");
+    if (icon) icon.classList.add("blink");
+
+    setTimeout(() => {
+        if (bar) bar.classList.remove("blink");
+        if (icon) icon.classList.remove("blink");
+    }, 1200);
+}
+
+// Mise à jour de l’affichage global
 function updateDisplay() {
     document.getElementById("currentPlayer").textContent =
         "Tour de : " + players[currentPlayer];
@@ -138,115 +222,7 @@ function updateDisplay() {
     renderHand();
 }
 
-// ======================================================================
-// Icônes pour toutes les cartes (sauf kilomètres)
-// ======================================================================
-function getCardIcon(card) {
-    const name = card.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-
-    switch (card.type) {
-
-        case "nuisible":
-            if (name === "crevaison") return "🛞💥";
-            if (name === "vol de velo") return "🚲❌";
-            if (name === "chien mechant") return "🐕⚠️";
-            if (name === "gps commande chez teemu") return "📡🔄";
-            return "🚫";
-
-        case "repair":
-            if (name === "pompe a velo") return "🛠🛞";
-            if (name === "nouveau velo") return "🚲🛠";
-            return "🛠";
-
-        case "protection":
-            if (name === "super pneus") return "🛞🛡";
-            if (name === "antivol") return "🔒🚲";
-            if (name === "protection spéciale") return "🍀🛡";
-            return "🛡";
-
-        case "special":
-            if (name === "camera cachee") return "🎥🕵️";
-            return "🎥";
-
-        case "catastrophe":
-            return "💥🙈";
-
-        default:
-            return "";
-    }
-}
-
-// ======================================================================
-// Icônes pour les nuisances actives
-// ======================================================================
-function getNuisanceIcon(name) {
-    const normalized = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-
-    switch (normalized) {
-        case "crevaison": return "🛞💥";
-        case "vol de velo": return "🚲❌";
-        case "chien mechant": return "🐕⚠️";
-        case "gps commande chez teemu": return "📡🔄";
-        default: return "🚫";
-    }
-}
-
-// ======================================================================
-// Icônes des protections actives
-// ======================================================================
-function getProtectionIcon(name) {
-    const normalized = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-
-    switch (normalized) {
-        case "super pneus": return "🛞🛡";
-        case "antivol": return "🔒🚲";
-        case "protection spéciale": return "🍀🛡";
-        default: return "🛡";
-    }
-}
-
-// ======================================================================
-// Récupération des protections du joueur
-// ======================================================================
-function getPlayerProtections(i) {
-    const prot = playersState[i].protection;
-    if (!prot || prot.length === 0) return "";
-    return prot.map(p => getProtectionIcon(p)).join(" ");
-}
-
-// ======================================================================
-// Récupération de la nuisance active du joueur
-// ======================================================================
-function getPlayerNuisance(i) {
-    const n = playersState[i].blockedName;
-    if (!n) return "";
-    return `${getNuisanceIcon(n)} ${n}`;
-}
-
-// ======================================================================
-// Effet de clignotement de la barre + icône
-// ======================================================================
-function flashProgressBar(playerIndex) {
-    const rows = document.querySelectorAll(".progressRow");
-    const row = rows[playerIndex];
-
-    if (!row) return;
-
-    const bar = row.querySelector(".progressInner");
-    const icon = row.querySelector(".alertIcon");
-
-    if (bar) bar.classList.add("blink");
-    if (icon) icon.classList.add("blink");
-
-    setTimeout(() => {
-        if (bar) bar.classList.remove("blink");
-        if (icon) icon.classList.remove("blink");
-    }, 1200);
-}
-
-// ======================================================================
 // Affichage de la main du joueur
-// ======================================================================
 function renderHand() {
     const handDiv = document.getElementById("playerHand");
     handDiv.innerHTML = "";
@@ -262,18 +238,74 @@ function renderHand() {
     });
 }
 // ======================================================================
-// 🟥 BLOC 5 — LOGIQUE DES CARTES (VERSION FINALE, OPTION 3, A1)
+// 🟨 BLOC 4 — SÉLECTION DE CIBLE
+// ======================================================================
+
+// pendingAction = {
+//     type: "nuisible" | "catastrophe" | "camera",
+//     cardIndex: index dans la main,
+//     card: la carte jouée,
+//     attacker: currentPlayer
+// }
+
+function openTargetSelection(action) {
+    pendingAction = action;
+
+    const box = document.getElementById("targetSelectBox");
+    const btns = document.getElementById("targetButtons");
+
+    btns.innerHTML = "";
+
+    players.forEach((name, i) => {
+        if (i !== currentPlayer) {
+            const b = document.createElement("button");
+            b.textContent = name;
+            b.addEventListener("click", () => resolveTarget(i));
+            btns.appendChild(b);
+        }
+    });
+
+    box.style.display = "block";
+}
+
+function closeTargetSelection() {
+    document.getElementById("targetSelectBox").style.display = "none";
+    pendingAction = null;
+}
+
+function resolveTarget(targetIndex) {
+    if (!pendingAction) return;
+
+    const { type, cardIndex, card, attacker } = pendingAction;
+
+    closeTargetSelection();
+
+    if (type === "nuisible") {
+        applyNuisible(cardIndex, attacker, targetIndex);
+        return;
+    }
+
+    if (type === "catastrophe") {
+        applyCatastrophe(cardIndex, attacker, targetIndex);
+        return;
+    }
+
+    if (type === "camera") {
+        applyCameraReturn(cardIndex, attacker, targetIndex);
+        return;
+    }
+}
+// ======================================================================
+// 🟥 BLOC 5 — LOGIQUE DES CARTES (MULTI‑JOUEURS + CIBLE)
 // ======================================================================
 
 function playCard(index) {
     const card = playersHands[currentPlayer][index];
     const state = playersState[currentPlayer];
-    const opponent = currentPlayer === 0 ? 1 : 0;
-    const opponentState = playersState[opponent];
 
-    // ==================================================================
+    // ================================================================
     // 🔵 5.1 — PRÉ‑CONTRÔLES & DÉFAUSSE AUTOMATIQUE
-    // ==================================================================
+    // ================================================================
 
     // Si le joueur est bloqué → seules certaines cartes sont autorisées
     if (state.blockedName) {
@@ -308,12 +340,6 @@ function playCard(index) {
             return endTurn(index, currentPlayer);
         }
 
-        // Nuisible impossible (adversaire protégé)
-        if (card.type === "nuisible" && opponentState.protection.includes(card.name)) {
-            log(players[opponent] + " est protégé contre " + card.name + ". Défausse automatique.");
-            return endTurn(index, currentPlayer);
-        }
-
         // Caméra cachée inutile
         if (card.type === "special" && !state.blockedName) {
             log("Caméra cachée ne peut pas être utilisée maintenant. Défausse automatique.");
@@ -321,13 +347,12 @@ function playCard(index) {
         }
     }
 
-    // ==================================================================
+    // ================================================================
     // 🟩 5.2 — CARTES DISTANCE
-    // ==================================================================
+    // ================================================================
 
     if (card.type === "distance") {
 
-        // GPS → reculer
         if (state.reverseNextDistance) {
             state.km -= card.value;
             if (state.km < 0) state.km = 0;
@@ -339,7 +364,6 @@ function playCard(index) {
             return endTurn(index, currentPlayer);
         }
 
-        // Avance normale
         state.km += card.value;
         log(players[currentPlayer] + " avance de " + card.value + " km.");
 
@@ -350,51 +374,24 @@ function playCard(index) {
         return endTurn(index, currentPlayer);
     }
 
-    // ==================================================================
-    // 🟧 5.3 — CARTES NUISIBLES
-    // ==================================================================
+    // ================================================================
+    // 🟧 5.3 — CARTES NUISIBLES (AVEC SÉLECTION DE CIBLE)
+    // ================================================================
 
     if (card.type === "nuisible") {
 
-        // Déjà bloqué
-        if (opponentState.blockedName) {
-            log("❌ Impossible : " + players[opponent] +
-                " est déjà bloqué par " + opponentState.blockedName + ".");
-            return endTurn(index, currentPlayer);
-        }
-
-        // Protégé
-        if (opponentState.protection.includes(card.name)) {
-            log(players[opponent] + " est protégé contre " + card.name);
-            return endTurn(index, currentPlayer);
-        }
-
-        // Chien méchant
-        if (card.name === "Chien méchant") {
-            opponentState.skipTurn = true;
-            log(players[opponent] + " devra passer son prochain tour !");
-            return endTurn(index, opponent);
-        }
-
-        // GPS commandé chez Teemu
-        if (card.name === "GPS commandé chez Teemu") {
-            opponentState.reverseNextDistance = true;
-            log(players[opponent] + " va reculer lors de sa prochaine distance !");
-            return endTurn(index, opponent);
-        }
-
-        // Nuisible classique
-        opponentState.blockedName = card.name;
-        opponentState.blockedBy = currentPlayer;
-
-        log(players[opponent] + " est bloqué par " + card.name);
-
-        return endTurn(index, opponent);
+        // Ouvre la sélection de cible
+        return openTargetSelection({
+            type: "nuisible",
+            cardIndex: index,
+            card,
+            attacker: currentPlayer
+        });
     }
 
-    // ==================================================================
+    // ================================================================
     // 🟦 5.4 — RÉPARATIONS & PROTECTIONS
-    // ==================================================================
+    // ================================================================
 
     if (card.type === "repair") {
 
@@ -425,82 +422,42 @@ function playCard(index) {
         return endTurn(index, currentPlayer);
     }
 
-    // ==================================================================
-    // 🟪 5.5 — SPÉCIALES (CAMÉRA CACHÉE) & CATASTROPHE
-    // ==================================================================
+    // ================================================================
+    // 🟪 5.5 — CATASTROPHE (AVEC SÉLECTION DE CIBLE)
+    // ================================================================
 
-    // ⭐ CATASTROPHE — "T’as demandé le chemin à une fille"
     if (card.type === "catastrophe") {
 
-        // OPTION 3 : seule une protection spéciale peut bloquer
-        if (opponentState.protection.includes("Protection spéciale")) {
-            log(players[opponent] + " est protégé contre la catastrophe !");
-            return endTurn(index, currentPlayer);
-        }
-
-        // Vérifie si l’adversaire a Caméra cachée
-        const camIndex = playersHands[opponent].findIndex(
-            c => c.type === "special" && c.name === "Caméra cachée"
-        );
-
-        if (camIndex !== -1) {
-
-            log(players[opponent] +
-                " utilise Caméra cachée et renvoie la catastrophe !");
-
-            // Défausse la caméra
-            discardPile.push(playersHands[opponent][camIndex]);
-            playersHands[opponent].splice(camIndex, 1);
-
-            // L’attaquant subit l’effet
-            playersState[currentPlayer].km = 0;
-            playersHands[currentPlayer] = playersHands[currentPlayer].map(() => ({
-                type: "distance",
-                name: "5 km",
-                value: 5
-            }));
-
-            log(players[currentPlayer] +
-                " perd tous ses kilomètres et sa main devient des cartes 5 km !");
-
-            return endTurn(index, currentPlayer);
-
-        } else {
-
-            // L’adversaire subit l’effet
-            opponentState.km = 0;
-            playersHands[opponent] = playersHands[opponent].map(() => ({
-                type: "distance",
-                name: "5 km",
-                value: 5
-            }));
-
-            log(players[opponent] +
-                " perd tous ses kilomètres et sa main devient des cartes 5 km !");
-
-            return endTurn(index, opponent);
-        }
+        return openTargetSelection({
+            type: "catastrophe",
+            cardIndex: index,
+            card,
+            attacker: currentPlayer
+        });
     }
 
-    // ⭐ CAMÉRA CACHÉE — renvoi de nuisance
+    // ================================================================
+    // ⭐ 5.6 — CAMÉRA CACHÉE (AVEC SÉLECTION DE CIBLE SI PLUSIEURS)
+    // ================================================================
+
     if (card.type === "special") {
 
         const attacker = state.blockedBy;
 
         if (state.blockedName && attacker !== null && attacker !== undefined) {
 
-            const nuisance = state.blockedName;
+            // Si un seul attaquant → renvoi direct
+            if (typeof attacker === "number") {
+                return applyCameraReturn(index, currentPlayer, attacker);
+            }
 
-            log(players[currentPlayer] +
-                " utilise Caméra cachée et renvoie : " + nuisance);
-
-            state.blockedName = null;
-            state.blockedBy = null;
-
-            playersState[attacker].blockedName = nuisance;
-            playersState[attacker].blockedBy = currentPlayer;
-
-            return endTurn(index, attacker);
+            // Si plusieurs attaquants → sélection de cible
+            return openTargetSelection({
+                type: "camera",
+                cardIndex: index,
+                card,
+                attacker: currentPlayer
+            });
         }
 
         log("Caméra cachée ne peut pas être utilisée maintenant.");
@@ -508,15 +465,130 @@ function playCard(index) {
     }
 }
 // ======================================================================
-// 🔄 BLOC 6 — FIN DE TOUR (VERSION FINALE A1)
+// 🟪 BLOC 5 — APPLICATION DES EFFETS (NUISIBLES / CATASTROPHE / CAMÉRA)
 // ======================================================================
-// Gère :
-// - défausse
-// - pioche
-// - changement de joueur
-// - skipTurn (Chien méchant)
-// - mise à jour de l'affichage
-// - clignotement (après updateDisplay)
+
+// -----------------------------------------------------------
+// 🟥 NUISIBLES
+// -----------------------------------------------------------
+function applyNuisible(cardIndex, attacker, target) {
+    const card = playersHands[attacker][cardIndex];
+    const targetState = playersState[target];
+
+    // Déjà bloqué
+    if (targetState.blockedName) {
+        log("❌ Impossible : " + players[target] +
+            " est déjà bloqué par " + targetState.blockedName + ".");
+        return endTurn(cardIndex, attacker);
+    }
+
+    // Protégé ?
+    if (targetState.protection.includes(card.name)) {
+        log(players[target] + " est protégé contre " + card.name + ".");
+        return endTurn(cardIndex, attacker);
+    }
+
+    // Effets spéciaux
+    if (card.name === "Chien méchant") {
+        targetState.skipTurn = true;
+        log(players[target] + " devra passer son prochain tour !");
+        return endTurn(cardIndex, target);
+    }
+
+    if (card.name === "GPS commandé chez Teemu") {
+        targetState.reverseNextDistance = true;
+        log(players[target] + " va reculer lors de sa prochaine distance !");
+        return endTurn(cardIndex, target);
+    }
+
+    // Nuisible classique
+    targetState.blockedName = card.name;
+    targetState.blockedBy = attacker;
+
+    log(players[target] + " est bloqué par " + card.name + ".");
+
+    return endTurn(cardIndex, target);
+}
+
+// -----------------------------------------------------------
+// 💥 CATASTROPHE
+// -----------------------------------------------------------
+function applyCatastrophe(cardIndex, attacker, target) {
+    const card = playersHands[attacker][cardIndex];
+    const targetState = playersState[target];
+
+    // Protection spéciale (si un jour tu l'ajoutes)
+    if (targetState.protection.includes("Protection spéciale")) {
+        log(players[target] + " est protégé contre la catastrophe !");
+        return endTurn(cardIndex, attacker);
+    }
+
+    // Vérifie si la cible a une caméra cachée
+    const camIndex = playersHands[target].findIndex(
+        c => c.type === "special" && c.name === "Caméra cachée"
+    );
+
+    if (camIndex !== -1) {
+
+        log(players[target] +
+            " utilise Caméra cachée et renvoie la catastrophe !");
+
+        // Défausse la caméra
+        discardPile.push(playersHands[target][camIndex]);
+        playersHands[target].splice(camIndex, 1);
+
+        // L’attaquant subit l’effet
+        playersState[attacker].km = 0;
+        playersHands[attacker] = playersHands[attacker].map(() => ({
+            type: "distance",
+            name: "5 km",
+            value: 5
+        }));
+
+        log(players[attacker] +
+            " perd tous ses kilomètres et sa main devient des cartes 5 km !");
+
+        return endTurn(cardIndex, attacker);
+    }
+
+    // Sinon la cible subit l’effet
+    targetState.km = 0;
+    playersHands[target] = playersHands[target].map(() => ({
+        type: "distance",
+        name: "5 km",
+        value: 5
+    }));
+
+    log(players[target] +
+        " perd tous ses kilomètres et sa main devient des cartes 5 km !");
+
+    return endTurn(cardIndex, target);
+}
+
+// -----------------------------------------------------------
+// 🎥 CAMÉRA CACHÉE — renvoi de nuisance
+// -----------------------------------------------------------
+function applyCameraReturn(cardIndex, defender, targetAttacker) {
+    const card = playersHands[defender][cardIndex];
+    const defenderState = playersState[defender];
+
+    const nuisance = defenderState.blockedName;
+
+    log(players[defender] +
+        " utilise Caméra cachée et renvoie : " + nuisance);
+
+    // Retire la nuisance du défenseur
+    defenderState.blockedName = null;
+    defenderState.blockedBy = null;
+
+    // Applique la nuisance à l’attaquant choisi
+    playersState[targetAttacker].blockedName = nuisance;
+    playersState[targetAttacker].blockedBy = defender;
+
+    return endTurn(cardIndex, targetAttacker);
+}
+// ======================================================================
+// 🟦 BLOC 6 — FIN DE TOUR (MULTI‑JOUEURS)
 // ======================================================================
 
 function endTurn(cardIndex, flashIndex = null) {
@@ -533,7 +605,7 @@ function endTurn(cardIndex, flashIndex = null) {
     }
 
     // 3. Changement de joueur
-    currentPlayer = currentPlayer === 0 ? 1 : 0;
+    currentPlayer = (currentPlayer + 1) % players.length;
 
     // 4. Gestion du Chien méchant
     if (playersState[currentPlayer].skipTurn) {
@@ -542,7 +614,7 @@ function endTurn(cardIndex, flashIndex = null) {
         playersState[currentPlayer].skipTurn = false;
 
         // Passe au joueur suivant
-        currentPlayer = currentPlayer === 0 ? 1 : 0;
+        currentPlayer = (currentPlayer + 1) % players.length;
 
         // Si le joueur est encore bloqué, on le rappelle
         if (playersState[currentPlayer].blockedName) {
@@ -561,22 +633,46 @@ function endTurn(cardIndex, flashIndex = null) {
     }
 }
 // ======================================================================
-// 🚀 BLOC 7 — INITIALISATION
-// ======================================================================
-// Distribue 6 cartes à chaque joueur et lance la partie
+// 🟩 BLOC 7 — INITIALISATION (AVEC SÉLECTION DU NOMBRE DE JOUEURS)
 // ======================================================================
 
-function startGame() {
+document.getElementById("startGameBtn").addEventListener("click", () => {
+    const count = parseInt(document.getElementById("playerCountSelect").value);
+
+    // Création des joueurs avec noms personnalisés
+players = [];
+
+for (let i = 0; i < count; i++) {
+    let name = prompt("Nom du joueur " + (i + 1) + " :");
+
+    // Si le joueur laisse vide → nom par défaut
+    if (!name || name.trim() === "") {
+        name = "Joueur " + (i + 1);
+    }
+
+    players.push(name.trim());
+}
+
+
+    // États
+    playersState = players.map(() => createPlayerState());
+
+    // Mains
+    playersHands = players.map(() => []);
+
+    // Deck
+    generateDeck();
 
     // Distribuer 6 cartes à chaque joueur
     for (let i = 0; i < 6; i++) {
-        playersHands[0].push(deck.shift());
-        playersHands[1].push(deck.shift());
+        for (let p = 0; p < players.length; p++) {
+            playersHands[p].push(deck.shift());
+        }
     }
+
+    // Masquer l’overlay
+    document.getElementById("playerSelectOverlay").style.display = "none";
 
     log("La partie commence !");
     updateDisplay();
-}
-
-// Lancer automatiquement la partie
-startGame();
+});
